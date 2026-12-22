@@ -1637,7 +1637,7 @@ dialog[open]:not(.code-dialog){animation:glass-dialog-in .32s cubic-bezier(.16,1
   const metadataCache=new Map(),metadataPending=new Map();let metadataGeneration=0;
   const fetchJson = async (path, options = {}) => {
     const headers = new Headers(options.headers || {});
-    if (bundled && localSession) headers.set("x-script-library-session", localSession);
+    if (bundled && localSession && options.noSession !== true) headers.set("x-script-library-session", localSession);
     // Fail at once offline instead of waiting for the timeout on every request.
     if (navigator.onLine === false) { const error = new Error(tr("Нет подключения к сети.")); error.status = 0; error.offline = true; throw error; }
     const response = await fetch(apiOrigin + path, { credentials: bundled ? "omit" : "same-origin", ...options, signal:options.signal||AbortSignal.timeout(25000), headers });
@@ -2143,7 +2143,7 @@ loadReleaseSummary(script.uuid);loadAvailability(script.uuid);
       // The account is identified by a one-way hash computed here; session cookies and
       // bearer tokens never leave for the statistics backend.
       if(state.user?.uuid){try{const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("script-library-usage:"+state.user.uuid));body.account_hash=[...new Uint8Array(bytes)].map(n=>n.toString(16).padStart(2,"0")).join("");}catch{}}
-      await js("/api/library/telemetry",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});localStorage.setItem("usage-last",JSON.stringify({stamp,time:Date.now()}));
+      await js("/api/library/telemetry",{method:"POST",headers:{"content-type":"application/json"},noSession:true,body:JSON.stringify(body)});localStorage.setItem("usage-last",JSON.stringify({stamp,time:Date.now()}));
     }catch{}finally{telemetryBusy=false;}
   }
   function accountSettings(){
